@@ -10,7 +10,9 @@ releases.
 
 What the current release does, which sensors it uses and how it is meant to be extended is in
 [`PLATFORM_OVERVIEW.md`](PLATFORM_OVERVIEW.md). Every externalized parameter is listed in
-[`CONFIGURATION.md`](CONFIGURATION.md), and in the same file inside the archive.
+[`CONFIGURATION.md`](CONFIGURATION.md), and in the same file inside the archive. The models and
+third-party software a release includes, with their licenses, are in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Which release for which board
 
@@ -28,7 +30,7 @@ the `prereq/neat/` step described in the archive's `INSTALL.md` belongs to the 0
 
 The current release is **0.5.2**. It attaches these files; later releases follow the same
 naming with their own version number. The "Source code" archives GitHub adds automatically
-contain only this README and the license and are not needed.
+contain only this repository's documents and are not needed.
 
 | asset | size | intended use |
 |---|---|---|
