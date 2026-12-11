@@ -51,11 +51,12 @@ into the install share, and a config `model_path` selects which one a node loads
 
 | flag | effect |
 |---|---|
-| `--mode hw\|sim` | hardware (default) or simulation. Selects the `.hw.yaml`/`.sim.yaml` halves and, in sim, turns the camera and radar stacks off |
+| `--mode hw\|sim` | hardware (default) or simulation. Selects the `.hw.yaml`/`.sim.yaml` halves and, in sim, turns the camera and radar stacks off and the image decoder on |
 | `--no-camera` | declares no camera. Skips the camera probe, bakes `camera:=false` into the wrapper, gate profile `replay` |
 | `--no-radar` | declares no radar. Bakes `radar_driver:=false`, the TUI's radar row in STANDBY, gate profile `hw_no_radar` |
 | `--radar` | declares a radar where the system config's `sensors.radar.enabled` is `false` (the x650's). Without either flag that key decides |
 | `--no-perception` | leaves the perception stack out (`perception:=false`); allowed in sim |
+| `--no-image-decoder` | sim: leaves the image decoder out (`image_decoder:=false`), for a session where `sim/common/video/perc_jpeg_bgr.py` makes `/image_raw/compressed` from `/image_bgr` |
 | `--domain N` | ROS_DOMAIN_ID for this install (0–101) |
 | `--isolated` | `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`: the board talks only to itself. Not with sim |
 | `--sim-host IP` | sim only: exported as `ROS_STATIC_PEERS` so the board finds the simulator |
@@ -86,6 +87,7 @@ mode:=<mode>` plus whatever the deploy flags baked in. Available arguments:
 | `sys_config` | `mistral_config.yaml` | system config file in `config/system/` |
 | `mode` | `hw` | `hw` or `sim`; selects the per-mode config halves |
 | `camera` | `true` in hw, `false` in sim and where `sensors.camera.enabled` is `false` | start the camera publisher |
+| `image_decoder` | `true` in sim, `false` in hw | start `image_decoder`: the simulator's JPEG `/image_raw/compressed` to `/image_bgr` (`config/image_decoder/image_decoder.yaml`), which perception, VO and target pursuit read in sim. It decodes any `/image_raw/compressed` on the ROS domain, so with a simulator that sends raw `/image_bgr` another publisher of that topic (a board with `--foxglove`, a bag) mixes its frames into `/image_bgr`: `false` there, and beside anything that turns `/image_bgr` back into `/image_raw/compressed`, or the two loop |
 | `radar_driver` | `true` in hw, `false` in sim and where `sensors.radar.enabled` is `false` (the x650) | start the TI radar driver |
 | `perception` | `true` | start segmentation + radar fusion |
 | `vo` | `true` | start visual odometry |
@@ -199,7 +201,7 @@ Node: sima-core `visual_odometry` lifecycle node, running SuperPoint + LightGlue
 
 | parameter | common | hw half | sim half | notes |
 |---|---|---|---|---|
-| `algorithm` | `keyframe` | | `vio` | sim fuses the simulated IMU and rangefinder |
+| `algorithm` | `keyframe` | | `vio` | sim fuses the simulated IMU and barometer |
 | `debug.publish_odom` / `debug.odom_topic` | `true` / `vo_debug/odometry` | | | the acceptance gate requires a publisher here |
 | `input.image_topic` | | `/image_raw` | `/image_bgr` | |
 
@@ -208,7 +210,7 @@ Node: sima-core `visual_odometry` lifecycle node, running SuperPoint + LightGlue
 | parameter | value | notes |
 |---|---|---|
 | `superpoint.model_path` | `resources/superpoint_mpk.tar.gz` | |
-| `lightglue.model_path` | `resources/lightglue_isaac_qat_mpk.tar.gz` | active since 2026-10-12; `resources/lightglue_mpk.tar.gz` is the commented fallback |
+| `lightglue.model_path` | `resources/lightglue_isaac_qat_mpk.tar.gz` | active since 2026-10-12; the older v3 `lightglue_mpk.tar.gz` no longer ships |
 | `lightglue.variant` | `raw` | `posenc` is the rover's alternative, commented out; it needs the rover's pyneat build |
 | `lightglue.num_keypoints` | `512` | must match the archive (the retired K=600 archive shares a filename; check md5) |
 | `lightglue.match_threshold` | `0.022` | |
@@ -239,9 +241,11 @@ Node: sima-core `visual_odometry` lifecycle node, running SuperPoint + LightGlue
 
 ### Sim-only VIO block (`vio.*`)
 
-`imu_topic /sim/imu`, `cam_offset_m [0.12, 0, 0.03]`, `kf_min_interval_s 0.2`,
-`kf_max_interval_s 0.5`, `range_topic /sim/rangefinder`, `range_enable true`,
-`range_sigma_m 0.03`, `output_rate_hz 30.0`, `batch_enforce_consistency false`.
+`imu_topic /sim/imu`, `cam_offset_m [0.12, 0, 0.03]`, `range_topic /sim/baro_height`
+(the simulator's barometer, on the frames' clock; the bridge's is on the board's), `range_enable true`, `range_is_height true`,
+`range_sigma_m 0.2`, `output_rate_hz 30.0`, `batch_enforce_consistency false`. From
+`config/vo/params/sim.yaml`, layered last: `imu_wait_ms 250`, `zupt_flow_px_s 1.5`,
+`outlier_rejection_px 3.0`.
 
 ### Environment set by `launch_vo.launch.py`
 
@@ -281,12 +285,11 @@ md5 and refuses to cut a release on a mismatch.
 | `yolov8-seg` | `yolo_v8m_seg_mpk.tar.gz` (38 MB) | `mistral_bringup/config/perception/resources/` | `neat_inference.model_path` | active |
 | `superpoint` | `superpoint_mpk.tar.gz` (3 MB) | `visual_odometry/resources/` | `superpoint.model_path` | active |
 | `lightglue_isaac_qat` | `lightglue_isaac_qat_mpk.tar.gz` (143 MB), K=512 | `visual_odometry/resources/` | `lightglue.model_path` | **active default** |
-| `lightglue_raw` | `lightglue_mpk.tar.gz` (150 MB), K=512, md5 `8de3cb61…` | `visual_odometry/resources/` | commented alternative | shipped as fallback |
 | `lightglue_posenc` | `quantized_lightglue_superpoint_600_mpk.tar.gz`, K=600 | `visual_odometry/resources/` | commented `posenc` block | `TODO:` source, skipped |
 
 To swap the LightGlue model: change `lightglue.model_path` (and `variant`, `num_keypoints`,
-`match_threshold` together, they are one block) in `config/vo/visual_odometry.yaml`. Both raw
-archives share the K=512 contract, so between them only `model_path` changes. Model constants such
+`match_threshold` together, they are one block) in `config/vo/visual_odometry.yaml`. Another raw
+archive with the K=512 contract needs only a new `model_path`. Model constants such
 as input resolution and dequantization are internal to the node and not externalized.
 
 ## 10. Network and DDS

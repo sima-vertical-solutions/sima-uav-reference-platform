@@ -2,7 +2,7 @@
 
 The releases in this repository include models and software from other authors. Each is under
 its own license, listed below. The `LICENSE` file of this repository does not cover them. The
-lists describe release 0.5.2; each later release states its own changes in its release notes.
+lists describe release 0.5.3; each later release states its own changes in its release notes.
 
 ## Models
 

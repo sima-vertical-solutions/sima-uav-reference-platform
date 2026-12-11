@@ -16,11 +16,12 @@ part of it is configuration-driven so it can be adapted rather than rewritten.
 The release is a reference, not a product: it shows one working, measured integration of
 camera, radar and flight controller, and it is built so that each of those can be swapped.
 
-Release 0.5.2 is the first for **platform 3.0**: eLxr 3.0 on the board, SiMa NEAT 0.6.0 as the
-accelerator runtime, Python 3.13. Boards on eLxr 2.1.3 stay on the 0.4.x line; the README's
-first table says which release a board takes.
+Release 0.5.3 is for **platform 3.0.1**: eLxr 3.0.1 on the board, SiMa NEAT 0.6.2 as the
+accelerator runtime, Python 3.13. Release 0.5.2 was the first of the 0.5.x line, on eLxr 3.0.0
+with NEAT 0.6.0; boards on eLxr 2.1.3 stay on the 0.4.x line. The README's first table says which
+release a board takes.
 
-## 2. Features in release 0.5.2
+## 2. Features in release 0.5.3
 
 ### Two airframes from one archive
 
@@ -61,12 +62,15 @@ named in the system config (`sensors.radar.cfg`); unset, the driver's Standard p
 
 ### Visual-inertial odometry
 
-The odometry is tightly coupled visual-inertial in this release. SuperPoint feature extraction
-and LightGlue matching run on the MLA; the matches become feature tracks, and a GTSAM fixed-lag
-smoother (iSAM2, a 6 s window) fuses them with the flight controller's IMU, preintegrated, and
-its barometric height into an absolute pose at 30 Hz. The IMU and barometer come over the same
-MAVLink link the pose goes out on. A rotor-drag term holds the velocity through frames the camera
-sees nothing in, and each camera has its own IMU noise, clock-offset and drag values.
+The odometry is tightly coupled visual-inertial in this release. SuperPoint feature extraction and
+LightGlue matching run on the MLA; the matches become feature tracks, and a GTSAM fixed-lag
+smoother (iSAM2, a 6 s window) fuses them with the flight controller's IMU, preintegrated, and its
+barometric height into an absolute pose at 30 Hz. The front end takes up to 20 of the camera's 30
+frames a second (`input.max_rate_hz`), never two dropped in a row, and matches each against a held
+reference that is renewed before a fast turn carries the view away from it. The IMU and barometer
+come over the same MAVLink link the pose goes out on. A rotor-drag term holds the velocity through
+frames the camera sees nothing in, and each camera has its own IMU noise, clock-offset and drag
+values.
 
 The pose is sent to the flight controller as a vision position estimate for GPS-denied flight.
 **On hardware the link ships on**: both system configs name the odometry topic as the bridge's
@@ -93,19 +97,23 @@ three position stories side by side.
 ### Target pursuit, opt-in
 
 `deploy.sh --target-pursuit` adds a stack that follows one vehicle or person: a tracker on the
-segmentation output (cars, trucks, people), re-identification through lighting changes with a
-DINO model on the MLA, guidance that keeps a chosen track at a set distance and altitude, and a
-local planner that sends GUIDED setpoints through the bridge. The target is chosen by a ROS
-service or from QGroundControl over the telemetry radio, through the ground-station command
-bridge. It is opt-in because it flies the drone; a plain launch never starts it. With
-`--odometry radar --no-vo` the controller navigates on radar odometry's velocity instead of the
-VIO pose.
+segmentation output (cars, trucks, people), re-identification through lighting changes with a DINO
+model on the MLA, guidance that keeps a chosen track at a set distance and altitude, and a local
+planner that sends GUIDED setpoints through the bridge. The target's colour is locked when it is
+chosen; a target walking straight at the drone is let by, a lost target that was moving is chased
+along its estimated course for a bounded time, and a new track that matches the lost one can take
+its place. With a radar, the closing pace on the target comes from the measured range, not from
+the odometry's speed alone. The target is chosen by a ROS service or from QGroundControl over the
+telemetry radio, through the ground-station command bridge. It is opt-in because it flies the
+drone; a plain launch never starts it. With `--odometry radar --no-vo` the controller navigates on
+radar odometry's velocity instead of the VIO pose.
 
 ### Object avoidance, opt-in
 
 `--object-avoidance` adds the map the planner flies around: Depth Anything V2 on the MLA gives
-relative depth from the camera, the radar scales it to metres and confirms the range, and a
-local obstacle map in the map frame is built from both. Without it the planner flies the goal
+relative depth from the camera, the radar scales it to metres and confirms the range, and a local
+obstacle map in the map frame is built from both. The target itself is kept out of the map, and
+the planner climbs only into space the map has seen free. Without it the planner flies the goal
 straight.
 
 ### Recording
@@ -120,10 +128,12 @@ recorder refuses to write to the board's eMMC, and a recording failure stops onl
 
 The release ships the simulation side: Isaac Sim scenes of an urban environment in several
 variants, a quadrotor model, an ArduPilot SITL bridge, and publishers that deliver frames, IMU,
-rangefinder and radar data over ROS 2. The board runs exactly the same perception and odometry
-code against the simulator as against the sensors. Only a handful of configuration values change,
-and the install flag `--mode sim` applies them. This is how new scenes, flight patterns and model
-variants are evaluated before they reach an airframe.
+barometer, rangefinder and radar data over ROS 2. A scenario with two walkers and traffic
+exercises target pursuit; on the board an image decoder turns the simulator's JPEG frames into the
+images the stack reads. The board runs exactly the same perception and odometry code against the
+simulator as against the sensors. Only a handful of configuration values change, and the install
+flag `--mode sim` applies them. This is how new scenes, flight patterns and model variants are
+evaluated before they reach an airframe.
 
 ### Operations and verification
 
@@ -158,7 +168,7 @@ the one-time steps a release does not automate.
 
 | component | reference part | interface | what it enables |
 |---|---|---|---|
-| compute | SiMa.ai Modalix DevKit on eLxr 3.0 with NEAT 0.6.0 | | everything; the MLA runs segmentation, the two odometry models, re-identification and depth |
+| compute | SiMa.ai Modalix DevKit on eLxr 3.0.1 with NEAT 0.6.2 | | everything; the MLA runs segmentation, the two odometry models, re-identification and depth |
 | camera, Mistral | MIPI camera, Sony IMX568 class, 1920x1080 at 30 fps | MIPI CSI | segmentation, fusion, odometry |
 | camera, x650 | ELP global-shutter USB camera, 1280x960 at 30 fps | USB (UVC, MJPEG) | the same |
 | radar | TI IWR6843ISK, small-obstacle-detection firmware | USB (two serial ports) | range and velocity on detections; the metric scale of the depth map; radar odometry |
@@ -228,7 +238,7 @@ the client repository to keep it.
 
 - **Models.** Any NEAT MPK archive with a supported decode family can replace the segmentation
   model by changing `model_path` and `decode_type`; the inference node supports YOLOv8 detection,
-  segmentation and pose, SSD and others. The two LightGlue archives shipped are selected the same
+  segmentation and pose, SSD and others. The LightGlue archive is selected the same
   way. Model identity is pinned by checksum in the manifest.
 - **Camera.** A camera is a file in `config/camera/`: its driver, resolution, calibration and
   mount, plus an odometry parameter layer of the same name. The system config names it; the
@@ -257,7 +267,7 @@ produce reports, so a change is measured before it is flown.
 
 ## 6. Before you fly: vehicle-specific calibration
 
-A reference platform cannot ship values that belong to one airframe. In 0.5.2 the odometry link
+A reference platform cannot ship values that belong to one airframe. In 0.5.3 the odometry link
 to the flight controller is **on by default on hardware**, with the values measured on the two
 reference drones. A confidently wrong pose is worse for an EKF than none, so on any other
 airframe either switch the link off until the values below are measured, or keep the aircraft
@@ -274,7 +284,7 @@ The odometry still runs and publishes its ROS topic; nothing reaches the control
 | relay endpoints | `mavlink_connection` in `config/fc_bridge/flight_controller_bridge.hw.yaml`; `flight_controller.telemetry.connection` in the system config | the relay's outputs the bridge and telemetry listen on (reference: UDP 14600 and 14580 on the board) | from the mavlink-router configuration on the board; confirm with a heartbeat |
 
 The `mavlink.*` keys and the height offset that `CONFIGURATION.md` section 7 lists belong to the
-0.4.x odometry node, which spoke MAVLink itself; in 0.5.2 the bridge is the only MAVLink speaker
+0.4.x odometry node, which spoke MAVLink itself; in 0.5.x the bridge is the only MAVLink speaker
 and the system config's `pose_topic` is the switch.
 
 Two more values are per vehicle and already filled for the reference airframes. Re-measure them
@@ -347,17 +357,17 @@ and passphrase in `provisioning/wifi/`. The release ships a default. Never fly o
 
 ## 7. Known limitations in this release
 
-- 0.5.2 has not been flown, and the rate gate on a board did not run for this build in CI;
-  earlier builds of the line passed it on a Modalix DevKit with the camera and no radar. The
-  release notes say what was tested.
-- The archive's `INSTALL.md` and `CONFIGURATION.md` carry text from the 0.4.x line: the NEAT
-  install from `prereq/neat/` (0.5.2 ships no NEAT; the board's eLxr 3.0 provides 0.6.0), the
-  odometry's `mavlink.*` keys and height offset (replaced by the bridge and the system config's
-  `pose_topic`), and a run section that lists three stacks where 0.5.2 starts seven.
+- 0.5.3 has not been flown, and the rate gate on a board did not run for this build in CI;
+  0.5.0 and 0.5.1 passed it on a Modalix DevKit with the camera and no radar. It was installed on
+  a Modalix DevKit on eLxr 3.0.1 and flown in simulation. The release notes say what was tested.
+- The archive's `INSTALL.md` and `CONFIGURATION.md` still carry text from the 0.4.x line: the NEAT
+  install from `prereq/neat/` (0.5.x ships no NEAT; the board installs 0.6.2 with `sima-cli`), and
+  the odometry's `mavlink.*` keys and height offset (replaced by the bridge and the system
+  config's `pose_topic`), and a run section that lists three stacks where the 0.5.x launch starts
+  more.
 - The archive defaults to the x650; a Mistral is installed with `--sys-config mistral_config.yaml`.
 - Values still marked unverified: the radar driver's Doppler field name, the Mistral camera's
   position offset, and target pursuit's camera latency.
 - The vehicle description (URDF) does not exist yet; the TF tree is the camera and radar mounts.
-- The alternative LightGlue archive is shipped and selectable by `model_path`, not loaded by default.
 - Target pursuit and object avoidance are reference implementations exercised in simulation and on
   the bench; they are not a flight-tested autonomy product.
