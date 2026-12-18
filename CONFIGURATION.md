@@ -141,7 +141,7 @@ node: `cam_to_body_roll` / `_pitch` / `_yaw` (rad, optical -> body FRD) and `cam
 (m, FRD). The VIO gets it as its extrinsics; target pursuit publishes it on hardware as
 `base_link -> camera_frame`, which guidance reads the camera's tilt from. `mipi_csi`: the
 Mistral drone, 46° down from flight data, offset from a photo (±5 cm); `usb_uvc`: the x650's
-Kalibr camera-IMU calibration, 38.5° down, 3.3° left.
+Kalibr camera-IMU calibration with the pitch corrected from flight data, 38.1° down, 6.7° left.
 
 ## 6. Perception: `config/perception/radar_fusion*.yaml`
 
@@ -250,7 +250,8 @@ Node: sima-core `visual_odometry` lifecycle node, running SuperPoint + LightGlue
 ### Environment set by `launch_vo.launch.py`
 
 `SIMA_ALLOW_INPUTSTREAM_CPU_TO_EV74_COPY=1`, `SIMA_MPK_GRAPH_FUSE_DETESSDEQUANT=0` (required by
-the raw LightGlue archives), `SIMA_MPK_EXTRACT_ROOT` (where MPKs are unpacked).
+the raw LightGlue archives), `SIMA_MPK_EXTRACT_ROOT` (where MPKs are unpacked: `/nvme`
+if the board has it with 1 GiB free, else `/dev/shm`).
 
 ## 8. Radar driver: `config/radar/`
 

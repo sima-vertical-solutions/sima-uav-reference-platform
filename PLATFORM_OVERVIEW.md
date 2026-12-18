@@ -16,12 +16,12 @@ part of it is configuration-driven so it can be adapted rather than rewritten.
 The release is a reference, not a product: it shows one working, measured integration of
 camera, radar and flight controller, and it is built so that each of those can be swapped.
 
-Release 0.5.3 is for **platform 3.0.1**: eLxr 3.0.1 on the board, SiMa NEAT 0.6.2 as the
+Release 0.5.4 is for **platform 3.0.1**: eLxr 3.0.1 on the board, SiMa NEAT 0.6.2 as the
 accelerator runtime, Python 3.13. Release 0.5.2 was the first of the 0.5.x line, on eLxr 3.0.0
 with NEAT 0.6.0; boards on eLxr 2.1.3 stay on the 0.4.x line. The README's first table says which
 release a board takes.
 
-## 2. Features in release 0.5.3
+## 2. Features in release 0.5.4
 
 ### Two airframes from one archive
 
@@ -34,7 +34,7 @@ the perception input size, and says whether a radar is fitted.
 | camera | MIPI, Sony IMX568 class, 1920x1080 at 30 fps | ELP global-shutter USB camera, 1280x960 at 30 fps |
 | radar | TI IWR6843ISK, on | none fitted; `--radar` when one is |
 | flight controller | CubeOrange+ over USB, MAVLink 2 at 921600 | the same |
-| camera mount | measured in flight against the gyro, optical axis 46 degrees down | Kalibr calibration |
+| camera mount | measured in flight against the gyro, optical axis 46 degrees down | Kalibr calibration, pitch corrected from flight data |
 
 ### Camera capture
 
@@ -77,6 +77,15 @@ The pose is sent to the flight controller as a vision position estimate for GPS-
 `flight_controller.bridge.pose_topic`. Section 6 says what to check before trusting it and how
 to switch it off. The pose is also published as a ROS odometry topic for bench checks and
 recording.
+
+### Loop closure (SLAM)
+
+When the odometry, target pursuit and object avoidance run and the board has rtabmap-ros
+(`provision.sh` installs it), RTAB-Map closes loops on the VIO pose with the obstacle map's
+metric depth, and the flight controller gets the corrected pose (`/slam/odometry`) instead of the
+raw VIO pose. Without rtabmap-ros the stack runs as before, on the VIO pose. Switching the pose
+link off (section 6) switches this off too. During target pursuit with a radar fitted, the radar's
+velocity also goes to the flight controller, so an odometry that under-reads cannot carry the drone off.
 
 ### One MAVLink link to the flight controller
 
@@ -127,7 +136,9 @@ recorder refuses to write to the board's eMMC, and a recording failure stops onl
 ### Simulation with the same stack
 
 The release ships the simulation side: Isaac Sim scenes of an urban environment in several
-variants, a quadrotor model, an ArduPilot SITL bridge, and publishers that deliver frames, IMU,
+variants, an indoor industrial site (two warehouses and two offices, each in day and emergency
+lighting, with walking people and radar for target pursuit and object avoidance) and a rural
+airfield, a quadrotor model, an ArduPilot SITL bridge, and publishers that deliver frames, IMU,
 barometer, rangefinder and radar data over ROS 2. A scenario with two walkers and traffic
 exercises target pursuit; on the board an image decoder turns the simulator's JPEG frames into the
 images the stack reads. The board runs exactly the same perception and odometry code against the
@@ -153,6 +164,14 @@ evaluated before they reach an airframe.
   mission. A Foxglove bridge with shipped layouts gives a graphical view of detections, radar and
   odometry.
 - **Pipeline health check** watches the topic chain for staleness.
+- **Models off the eMMC.** The stacks unpack their model archives to `/nvme/simaai_mpk` when the
+  board has a writable NVMe, otherwise to `/dev/shm`, where the full stack holds about 600 MiB of
+  RAM. Never to the eMMC, whose writeback can freeze the odometry.
+- **Compiled delivery.** From 0.5.4 the drone's own code ships compiled: the odometry, guidance,
+  tracking, planning, obstacle map, radar odometry, depth-radar fusion and flight-controller bridge
+  as native modules, the other Python packages as bytecode. The release build fails if source
+  reappears in the overlay. Launch files, configuration, the scripts and the simulator side in
+  `sim/` stay readable.
 - **Traceability.** Every release carries a version stamp with the exact source, platform and
   model checksums it was built from, and the board reports what it runs.
 
@@ -267,7 +286,7 @@ produce reports, so a change is measured before it is flown.
 
 ## 6. Before you fly: vehicle-specific calibration
 
-A reference platform cannot ship values that belong to one airframe. In 0.5.3 the odometry link
+A reference platform cannot ship values that belong to one airframe. In 0.5.4 the odometry link
 to the flight controller is **on by default on hardware**, with the values measured on the two
 reference drones. A confidently wrong pose is worse for an EKF than none, so on any other
 airframe either switch the link off until the values below are measured, or keep the aircraft
@@ -357,9 +376,13 @@ and passphrase in `provisioning/wifi/`. The release ships a default. Never fly o
 
 ## 7. Known limitations in this release
 
-- 0.5.3 has not been flown, and the rate gate on a board did not run for this build in CI;
-  0.5.0 and 0.5.1 passed it on a Modalix DevKit with the camera and no radar. It was installed on
-  a Modalix DevKit on eLxr 3.0.1 and flown in simulation. The release notes say what was tested.
+- 0.5.4 has not been flown, and the rate gate on a board did not run for this build in CI;
+  0.5.0 and 0.5.1 passed it on a Modalix DevKit with the camera and no radar. A development build
+  of the same commits was installed on a Modalix DevKit on eLxr 3.0.1 with the MIPI camera and the
+  radar. The release notes say what was tested.
+- A freshly flashed board has no mavlink-router, `provision.sh` reports it ready without it, and
+  the stack then gets no heartbeat from the flight controller. Install it first:
+  `provisioning/rpanion/SETUP.md`, or `provisioning/x650/` on the x650.
 - The archive's `INSTALL.md` and `CONFIGURATION.md` still carry text from the 0.4.x line: the NEAT
   install from `prereq/neat/` (0.5.x ships no NEAT; the board installs 0.6.2 with `sima-cli`), and
   the odometry's `mavlink.*` keys and height offset (replaced by the bridge and the system

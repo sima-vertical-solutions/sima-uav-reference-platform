@@ -2,7 +2,7 @@
 
 The releases in this repository include models and software from other authors. Each is under
 its own license, listed below. The `LICENSE` file of this repository does not cover them. The
-lists describe release 0.5.3; each later release states its own changes in its release notes.
+lists describe release 0.5.4; each later release states its own changes in its release notes.
 
 ## Models
 
@@ -63,11 +63,13 @@ Built from their upstream sources and installed under `install/`.
 
 ## Simulator
 
-The simulator scenes in `sim/` load NVIDIA Isaac Sim asset packs (people, vegetation and the
-Rivermark city) from the simulator machine. None of them ships in the release. They are under
+The simulator scenes in `sim/` load NVIDIA Isaac Sim asset packs (people, vegetation, materials and the
+Rivermark city) from the simulator machine, directly or through the scenes sima-sim builds (the
+airfield and the industrial site). None of them ships in the release. They are under
 NVIDIA's own terms.
 
 ## Not in the release archive
 
 The board's own software is installed separately and is under its own licenses: eLxr, NEAT
-(installed with `sima-cli`), and ROS 2.
+(installed with `sima-cli`), ROS 2, and from 0.5.4 RTAB-Map with rtabmap_ros (BSD-3-Clause),
+which `provision.sh` installs with `sima-cli` for the SLAM stack.

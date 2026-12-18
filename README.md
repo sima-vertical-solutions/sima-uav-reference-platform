@@ -18,7 +18,8 @@ third-party software a release includes, with their licenses, are in
 
 | release | board software | NEAT | Python |
 |---|---|---|---|
-| **0.5.3** (current) | eLxr 3.0.1 | 0.6.2, installed on the board with `sima-cli` | 3.13 |
+| **0.5.4** (current) | eLxr 3.0.1 | 0.6.2, installed on the board with `sima-cli` | 3.13 |
+| 0.5.3 | eLxr 3.0.1 | 0.6.2, installed on the board with `sima-cli` | 3.13 |
 | 0.5.2 | eLxr 3.0.0 | 0.6.0, installed on the board with `sima-cli` | 3.13 |
 | 0.4.2 | eLxr 2.1.3 | `0.4.0+feature-yolox-seg-pose`, attached to that release | 3.11 |
 
@@ -31,19 +32,19 @@ the same `INSTALL.md` belongs to the 0.4.x line.
 
 ## What a release contains
 
-The current release is **0.5.3**. It attaches these files; later releases follow the same
+The current release is **0.5.4**. It attaches these files; later releases follow the same
 naming with their own version number. The "Source code" archives GitHub adds automatically
 contain only this repository's documents and are not needed.
 
 | asset | size | intended use |
 |---|---|---|
-| [`mistralsolutions-0.5.3.tar.gz`](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.3/mistralsolutions-0.5.3.tar.gz) | 384 MB | the release itself: everything below, in one folder |
-| [`mistralsolutions-0.5.3.tar.gz.sha256`](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.3/mistralsolutions-0.5.3.tar.gz.sha256) | 96 B | checksum of the archive, checked before you unpack it |
+| [`mistralsolutions-0.5.4.tar.gz`](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.4/mistralsolutions-0.5.4.tar.gz) | 386 MB | the release itself: everything below, in one folder |
+| [`mistralsolutions-0.5.4.tar.gz.sha256`](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.4/mistralsolutions-0.5.4.tar.gz.sha256) | 96 B | checksum of the archive, checked before you unpack it |
 
-Unpacking the archive gives a folder named `mistralsolutions-0.5.3/`:
+Unpacking the archive gives a folder named `mistralsolutions-0.5.4/`:
 
 ```
-mistralsolutions-0.5.3/
+mistralsolutions-0.5.4/
 ├── INSTALL.md
 ├── README.md
 ├── CONFIGURATION.md
@@ -72,15 +73,15 @@ checks every file against `SHA256SUMS` and refuses to run if one has changed.
 |---|---|
 | `INSTALL.md` | **start here.** The complete guide: what you need, first-time board bring-up, install, run, check, update, roll back, uninstall, troubleshooting, safety. Its NEAT install section (`prereq/neat/`, step `0b/4`) applies to the 0.4.x line; for 0.5.x its "eLxr" part gives the `sima-cli` commands that bring a board to the release's eLxr and NEAT |
 | `README.md` | one-page operator summary of the same folder, with the hardware the board needs and the flags that declare a peripheral absent |
-| `CONFIGURATION.md` | every externalized parameter: which file it lives in, its hardware and simulation values, whether it has been verified on the target vehicle. Shipped in the archive from 0.5.2; [the copy in this repository](CONFIGURATION.md) is the 0.5.3 text |
-| `release_notes.txt` | the commit list since the previous release. The curated notes for 0.5.3 are on its [release page](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/tag/0.5.3) |
+| `CONFIGURATION.md` | every externalized parameter: which file it lives in, its hardware and simulation values, whether it has been verified on the target vehicle. Shipped in the archive from 0.5.2; [the copy in this repository](CONFIGURATION.md) is the 0.5.4 text |
+| `release_notes.txt` | the commit list since the previous release. The curated notes for 0.5.4 are on its [release page](https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/tag/0.5.4) |
 | `version.yaml` | the identity of this build: release number, build time, source commits, base image, NEAT version and the checksum of every model. Copied to the board so it can report what it runs |
 
 ### Scripts you run
 
 | file | intended use |
 |---|---|
-| `provision.sh` | board health check. Confirms the board's eLxr release, the flight controller, radar, ROS 2 base, mavlink-router, the NEAT version and the NEAT Python bindings are present, creates the log and capture directories, installs two small Python packages. Run it on a new or reflashed board, and after any cabling change. Flags `--no-radar`, `--no-fc`, `--mode sim` declare hardware the board is not meant to have |
+| `provision.sh` | board health check. Confirms the board's eLxr release, the flight controller, radar, ROS 2 base, mavlink-router, the NEAT version and the NEAT Python bindings are present, creates the log and capture directories, installs two small Python packages, and installs rtabmap-ros with `sima-cli` for the SLAM stack when the board lacks it (this needs a terminal and internet on the board; `--no-rtabmap` skips it). Run it on a new or reflashed board, and after any cabling change. Flags `--no-radar`, `--no-fc`, `--mode sim` declare hardware the board is not meant to have |
 | `deploy.sh` | the installer. Verifies `SHA256SUMS`, copies the software to `/root/sima_ws` on the board, writes the version stamp and generates the run scripts. Flags: `--board root@<ip>`, `--jump user@bastion`, `--mode hw\|sim`, `--sim-host <ip>`, `--sys-config FILE`, `--no-camera`, `--radar`, `--no-radar`, `--no-perception`, `--no-vo`, `--no-image-decoder`, `--odometry vo\|radar\|none`, `--target-pursuit`, `--object-avoidance`, `--keep-neat`, `--domain`, `--isolated`, `--run`, `--local` |
 | `check_rates.py` | measures the publish rate of every topic in one window and passes or fails it against `acceptance.yaml`. The post-install "is it running at speed" check; `deploy.sh` installs a wrapper for it on the board |
 | `acceptance.yaml` | the rate contract: the measured steady-state rate of each topic, how far it may fall, and the largest stall allowed, with one profile per board configuration (`hw`, `hw_no_radar`, `replay`, `sim`) |
@@ -102,8 +103,8 @@ layer, the perception input size and the radar profile. Installing a Mistral the
 
 | file | intended use |
 |---|---|
-| `install/` | the built ROS 2 overlay, activated by `install/setup.bash`. Under `install/share/`: perception (`camera_publisher`, `neat_inference`, `radar_camera_fusion`, `depth_estimator`, `depth_radar_fusion`, `object_tracker`, `object_attributes`), odometry (`visual_odometry` with `superpoint`, `lightglue` and `vio_estimator`; `radar_odometry`), the flight-controller link (`flight_controller_bridge`, `gcs_command_bridge`), target pursuit (`target_guidance`, `local_obstacle_map`, `local_planner`), `ti_mmwave_rospkg` (radar driver), `foxglove_bridge`, `system_monitor`, `system_config`, `image_decoder` (simulation only), and `mistral_bringup` holding the launch files, both drones' configuration and the model archives `yolo_v8m_seg_mpk.tar.gz`, `superpoint_mpk.tar.gz`, `lightglue_isaac_qat_mpk.tar.gz`, `depth_anything_v2_vits_mpk.tar.gz`, `dino_r50_mpk.tar.gz`. The Python packages the nodes need beyond the board's (gtsam, pymultiastar, pymavlink) are vendored inside the overlay |
-| `native_libs/` | shared libraries the board's base image lacks in the right ABI, copied alongside the overlay. Empty in 0.5.3: nothing is bundled since 0.4.3 |
+| `install/` | the built ROS 2 overlay, activated by `install/setup.bash`. Under `install/share/`: perception (`camera_publisher`, `neat_inference`, `radar_camera_fusion`, `depth_estimator`, `depth_radar_fusion`, `object_tracker`, `object_attributes`), odometry (`visual_odometry` with `superpoint`, `lightglue` and `vio_estimator`; `radar_odometry`), SLAM (`simaai_rtabmap`: loop closures on the VIO pose, with the board's rtabmap-ros), the flight-controller link (`flight_controller_bridge`, `gcs_command_bridge`), target pursuit (`target_guidance`, `local_obstacle_map`, `local_planner`), `ti_mmwave_rospkg` (radar driver), `foxglove_bridge`, `system_monitor`, `system_config`, `image_decoder` (simulation only), and `mistral_bringup` holding the launch files, both drones' configuration and the model archives `yolo_v8m_seg_mpk.tar.gz`, `superpoint_mpk.tar.gz`, `lightglue_isaac_qat_mpk.tar.gz`, `depth_anything_v2_vits_mpk.tar.gz`, `dino_r50_mpk.tar.gz`. The Python packages the nodes need beyond the board's (gtsam, pymultiastar, pymavlink) are vendored inside the overlay. From 0.5.4 the drone's own Python packages ship compiled, as native modules or bytecode, not as source; launch files stay readable |
+| `native_libs/` | shared libraries the board's base image lacks in the right ABI, copied alongside the overlay. Empty in 0.5.4: nothing is bundled since 0.4.3 |
 | `setup_overlay.sh` | sourced by the generated run scripts on the board to activate the overlay. Not run by hand |
 | `fastdds_large.xml` | DDS transport profile that lets full-size camera frames pass over shared memory |
 | `deploy.env` | the board wiring frozen at build time: client and bringup package names, remote directory, ROS domain ID, default system config file. Read by the scripts, not edited |
@@ -126,6 +127,9 @@ layer, the perception input size and the radar profile. Installing a Mistral the
 | `sim/common/` | shared by every scene: `scripts/launch_sim.py`, `launch_world.py`, `fly.py`, `scenario_panel.py`, `build_quadrotor.py`, `build_usd.py`, `check_sitl.py`, `check_frames.py`, `probe_camera.py`, `drift_report.py`; the SITL/HITL bridge under `src/`; `board/` for the board's sim camera; `video/` for the flight videos |
 | `sim/common/params/` | ArduPilot parameter sets, one per position source: `gps_sitl.parm`, `gps_denied.parm`, `gps_denied_hitl.parm`, `gps_denied_hitl_pose.parm`, `baro_only.parm`, `radar_odom.parm` and their board variants. `gps_denied_hitl.parm` is the reference for the vision-position settings in `PLATFORM_OVERVIEW.md` section 6 |
 | `sim/urban-scene/` | GPS-denied flight in NVIDIA's Rivermark city: `launch_camera_imu.sh`, `launch_camera_imu_two_walkers.sh` (two walkers and traffic, for target pursuit), `launch_perception_radar.sh`, one `configs/sim.*.yaml` per scene variant and position source, `configs/ground_heights.json`. The school scene of 0.4.2 is retired |
+| `sim/industrial-scene/` | indoor flight in sima-sim's Industrial_site, a packaging plant: Warehouse A, Warehouse B and the offices, each in day and emergency lighting, with radar and walking people for target pursuit and object avoidance, plus the whole site in other lightings |
+| `sim/airfield-scene/` | flight over sima-sim's 7 x 4 km rural airfield: the airfield, the desert corridor, the north road and the battlefield, in day, dusk, night and storm |
+| `sim/vio-datasets/` | camera datasets for visual-inertial odometry rendered offline, as EuRoC-style sequences with ground truth and a synthetic IMU |
 | `sim/usd/`, `sim/assets_custom/`, `sim/build_usd.sh` | the scene assets and the script that assembles them |
 | `sim/report_flight.py` | scores a flown or simulated flight from its log |
 
@@ -135,17 +139,17 @@ The full text with expected output and every variant is `INSTALL.md` inside the 
 sequence is the same for every release. Commands run on a Linux or macOS laptop with
 passwordless `root` ssh to the board, unless noted.
 
-1. **Download and verify.** For 0.5.3:
+1. **Download and verify.** For 0.5.4:
 
    ```bash
-   curl -LO https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.3/mistralsolutions-0.5.3.tar.gz
-   curl -LO https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.3/mistralsolutions-0.5.3.tar.gz.sha256
-   sha256sum -c mistralsolutions-0.5.3.tar.gz.sha256
-   tar -xzf mistralsolutions-0.5.3.tar.gz
-   cd mistralsolutions-0.5.3
+   curl -LO https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.4/mistralsolutions-0.5.4.tar.gz
+   curl -LO https://github.com/sima-vertical-solutions/sima-uav-reference-platform/releases/download/0.5.4/mistralsolutions-0.5.4.tar.gz.sha256
+   sha256sum -c mistralsolutions-0.5.4.tar.gz.sha256
+   tar -xzf mistralsolutions-0.5.4.tar.gz
+   cd mistralsolutions-0.5.4
    ```
 
-2. **Check the board's platform.** 0.5.3 runs on eLxr 3.0.1 with NEAT 0.6.2 and Python 3.13. As
+2. **Check the board's platform.** 0.5.4 runs on eLxr 3.0.1 with NEAT 0.6.2 and Python 3.13. As
    root on the board:
 
    ```bash
@@ -230,7 +234,7 @@ passwordless `root` ssh to the board, unless noted.
 9. **Confirm what is installed.**
 
    ```bash
-   ssh root@<board-ip> cat /root/sima_ws/version.yaml   # release: 0.5.3
+   ssh root@<board-ip> cat /root/sima_ws/version.yaml   # release: 0.5.4
    ```
 
 **Updating** is step 1 and step 6 with the new folder. **Rolling back** is step 6 from an older
@@ -248,7 +252,7 @@ The stack feeds visual-odometry pose to the flight controller. The values that d
 airframe (camera mount, height offset, MAVLink endpoint, flight controller parameters) must be
 set for your vehicle before that link is enabled; `PLATFORM_OVERVIEW.md` section 6 lists them
 and the bench check to run. Arm only from the ground station, with the aircraft restrained, until
-the pose stream has been checked. 0.5.3 has not been flown; its release page says what was tested.
+the pose stream has been checked. 0.5.4 has not been flown; its release page says what was tested.
 
 ## Configuration
 
